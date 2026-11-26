@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Cursos cadastrados</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+  </style>
+  <script src="config.js"></script>
+</head>
+<body>
+  <h1>Cursos cadastrados</h1>
+  <table>
+    <thead>
+      <tr><th>ID</th><th>Nome</th><th>Instrutor</th><th>Preço</th><th>Vagas</th></tr>
+    </thead>
+    <tbody id="lista"></tbody>
+  </table>
+  <p><a href="index.html">Voltar ao cadastro</a></p>
+
+  <script>
+    fetch(API_URL + '/cursos')
+      .then(r => r.json())
+      .then(cursos => {
+        const tb = document.getElementById('lista');
+        cursos.forEach(c => {
+          const tr = document.createElement('tr');
+          [c.id, c.nome, c.instrutor, 'R$ ' + Number(c.preco).toFixed(2), c.vagas].forEach(v => {
+            const td = document.createElement('td');
+            td.textContent = v;
+            tr.appendChild(td);
+          });
+          tb.appendChild(tr);
+        });
+      })
+      .catch(err => { document.body.insertAdjacentText('beforeend', 'Erro: ' + err.message); });
+  </script>
+</body>
+</html>

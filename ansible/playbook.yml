@@ -1,0 +1,61 @@
+---
+- name: Aguardar Docker (instalado pelo cloud-init)
+  hosts: all
+  become: true
+  tasks:
+    - name: Esperar cloud-init terminar
+      command: cloud-init status --wait
+      changed_when: false
+
+    - name: Garantir Docker ativo
+      service:
+        name: docker
+        state: started
+        enabled: true
+
+- name: VM2 - API Node.js + MySQL
+  hosts: vm2
+  become: true
+  vars:
+    vm1_ip: "{{ groups['vm1'][0] }}"
+  tasks:
+    - name: Copiar API
+      copy:
+        src: ../api/
+        dest: /opt/api/
+
+    - name: Definir origem permitida (CORS)
+      copy:
+        dest: /opt/api/.env
+        content: "FRONT_ORIGIN=http://{{ vm1_ip }}\n"
+
+    - name: Subir API e MySQL
+      command: docker compose up -d --build
+      args:
+        chdir: /opt/api
+
+- name: VM1 - Aplicacao web
+  hosts: vm1
+  become: true
+  vars:
+    vm2_ip: "{{ groups['vm2'][0] }}"
+  tasks:
+    - name: Copiar aplicacao web
+      copy:
+        src: ../app/
+        dest: /opt/app/
+
+    - name: Apontar a aplicacao para a API da VM2
+      copy:
+        dest: /opt/app/config.js
+        content: "const API_URL = 'http://{{ vm2_ip }}:3000';\n"
+
+    - name: Build da imagem web
+      command: docker build -t cursos-web /opt/app
+
+    - name: Remover container antigo
+      command: docker rm -f cursos-web
+      failed_when: false
+
+    - name: Rodar container web
+      command: docker run -d --name cursos-web --restart always -p 80:80 cursos-web

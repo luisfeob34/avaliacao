@@ -1,0 +1,26 @@
+services:
+  db:
+    image: mysql:5.7
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: cursosdb
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  api:
+    build: .
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: root123
+      DB_NAME: cursosdb
+      FRONT_ORIGIN: ${FRONT_ORIGIN:-*}
+    depends_on:
+      - db
+
+volumes:
+  mysql_data:
